@@ -1,0 +1,3 @@
+import Link from "next/link";
+type Job = { id: string; job_title: string; company_name: string; location: string; employment_type: string; created_at: string; job_description: string };
+export function JobCard({ job }: { job: Job }) { return <article className="card"><div className="eyebrow">{job.employment_type || "Opportunity"}</div><h3><Link href={`/jobs/${job.id}`}>{job.job_title}</Link></h3><p className="muted">{job.company_name} · {job.location || "Location not specified"}</p><p className="clamp">{job.job_description}</p><Link className="text-link" href={`/jobs/${job.id}`}>View job →</Link></article>; }
