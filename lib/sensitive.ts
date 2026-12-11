@@ -7,7 +7,9 @@ export function publicSummary(value:string,maxLength=480){
   const summaryHeadings=[...text.matchAll(/\b(?:PROFESSIONAL\s+)?SUMMARY\b/g)];
   const lastHeading=summaryHeadings[summaryHeadings.length-1];
   if(lastHeading?.index!==undefined) text=text.slice(lastHeading.index+lastHeading[0].length);
-  text=text.split(/\b(?:SKILLS?|TECHNICAL SKILLS|EXPERIENCE|WORK EXPERIENCE|WORK HISTORY|EDUCATION|ACADEMIC|CERTIFICATIONS?|LICENSES|PROJECTS|PUBLICATIONS)\b/i,1)[0];
+  // Stored legacy summaries may contain normal prose such as "years of experience".
+  // Only uppercase section labels are treated as headings here.
+  text=text.split(/\b(?:SKILLS?|TECHNICAL SKILLS|EXPERIENCE|WORK EXPERIENCE|WORK HISTORY|EDUCATION|ACADEMIC|CERTIFICATIONS?|LICENSES|PROJECTS|PUBLICATIONS)\b/,1)[0];
   text=text.replace(/\b(?:SUMMARY|PROFILE|OBJECTIVE)\b/gi," ").replace(/[|•]+/g," ").replace(/\s+/g," ").trim();
   if(text.length<=maxLength)return text;
   const excerpt=text.slice(0,maxLength+1),boundary=excerpt.lastIndexOf(" ");

@@ -14,8 +14,8 @@ export function ContactActions({ email, phone }: { email?: string | null; phone?
 
   if (!email && !phone) return <p>Contact details are private.</p>;
   return <div className="contact-actions">
-    {email && <div className="contact-item"><span>Email</span><code>{email}</code><button className="button button-secondary" type="button" onClick={() => void copy(email, "Email")}>Copy email</button></div>}
-    {phone && <div className="contact-item"><span>Phone</span><code>{phone}</code><button className="button button-secondary" type="button" onClick={() => void copy(phone, "Phone number")}>Copy phone</button></div>}
-    <p className="fine-print" aria-live="polite">{status || "Contact details are shown because the candidate selected these options."}</p>
+    {email && <div className="contact-item"><span>Email contact selected</span><button className="button button-secondary" type="button" onClick={() => void copy(email, "Email")}>Copy email address</button></div>}
+    {phone && <div className="contact-item"><span>Phone contact selected</span><button className="button button-secondary" type="button" onClick={() => void copy(phone, "Phone number")}>Copy phone number</button></div>}
+    <p className="fine-print" aria-live="polite">{status || "Contact details are copied only when you choose a copy button."}</p>
   </div>;
 }
