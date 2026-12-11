@@ -15,7 +15,7 @@ function unique(values: string[]) {
 }
 
 export function extractProfile(rawText: string, supplied: { name: string; location: string; employmentType?: string; workMode?: string }): StructuredProfile {
-  const text = rawText.replace(/\r/g, "").replace(/\b(SUMMARY|PROFILE|OBJECTIVE|TECHNICAL SKILLS|SKILLS|WORK EXPERIENCE|WORK HISTORY|EXPERIENCE|EMPLOYMENT|EDUCATION|ACADEMIC|CERTIFICATIONS?|LICENSES|PROJECTS|PUBLICATIONS)\b/g, "\n$1\n");
+  const text = rawText.replace(/\r/g, "").replace(/\b(SUMMARY|PROFILE|OBJECTIVE|TECHNICAL SKILLS|SKILLS|PROFESSIONAL\s+EXPERIENCE|WORK EXPERIENCE|WORK HISTORY|EXPERIENCE|EMPLOYMENT|EDUCATION|ACADEMIC|CERTIFICATIONS?|LICENSES|PROJECTS|PUBLICATIONS)\b/g, "\n$1\n");
   const lower = text.toLowerCase();
   const skills = KNOWN_SKILLS.filter(skill => {
     const escaped = skill.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -26,7 +26,7 @@ export function extractProfile(rawText: string, supplied: { name: string; locati
   const lines = text.split(/\n+/).map(s => s.trim()).filter(Boolean);
   const sections:Record<string,string[]>={intro:[],summary:[],experience:[],education:[],certifications:[],publications:[]};
   let section="intro";
-  const headingMap:Record<string,string>={SUMMARY:"summary",PROFILE:"summary",OBJECTIVE:"summary","TECHNICAL SKILLS":"skills",SKILLS:"skills","WORK EXPERIENCE":"experience","WORK HISTORY":"experience",EXPERIENCE:"experience",EMPLOYMENT:"experience",EDUCATION:"education",ACADEMIC:"education",CERTIFICATION:"certifications",CERTIFICATIONS:"certifications",LICENSES:"certifications",PROJECTS:"publications",PUBLICATION:"publications",PUBLICATIONS:"publications"};
+  const headingMap:Record<string,string>={SUMMARY:"summary",PROFILE:"summary",OBJECTIVE:"summary","TECHNICAL SKILLS":"skills",SKILLS:"skills","PROFESSIONAL EXPERIENCE":"experience","WORK EXPERIENCE":"experience","WORK HISTORY":"experience",EXPERIENCE:"experience",EMPLOYMENT:"experience",EDUCATION:"education",ACADEMIC:"education",CERTIFICATION:"certifications",CERTIFICATIONS:"certifications",LICENSES:"certifications",PROJECTS:"publications",PUBLICATION:"publications",PUBLICATIONS:"publications"};
   sections.skills=[];
   for(const line of lines){
     const heading=headingMap[line.toUpperCase().replace(/:$/,"" )];
@@ -38,7 +38,10 @@ export function extractProfile(rawText: string, supplied: { name: string; locati
   const suppliedName=supplied.name.trim();
   if(suppliedName){const escapedName=suppliedName.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");summary=summary.replace(new RegExp(`^${escapedName}(?:\\s*[,|–—:-]\\s*|\\s+)`,"i"),"");}
   if(summary.length>480){const excerpt=summary.slice(0,481),boundary=excerpt.lastIndexOf(" ");summary=`${excerpt.slice(0,boundary>320?boundary:480).trimEnd()}…`;}
-  const sectionItems=(items:string[],maxLength=500,maxItems=60)=>unique(items.flatMap(line=>line.split(/\s*[|•●▪◦]\s*/)).map(item=>redactContact(item).replace(/\[contact hidden\]/gi,"").replace(/\s+/g," ").trim()).filter(item=>item.length>2).map(item=>item.slice(0,maxLength)).slice(0,maxItems));
+  const dateRange=/\b(?:0?[1-9]|1[0-2])\/\d{4}\s*[–—-]\s*(?:present|(?:0?[1-9]|1[0-2])\/\d{4})\b/gi;
+  const splitDateSeparatedEntries=(value:string)=>{const matches=[...value.matchAll(dateRange)];if(matches.length<2)return [value];const parts:string[]=[];let start=0;for(const match of matches.slice(0,-1)){const end=(match.index??0)+match[0].length;parts.push(value.slice(start,end));start=end;}parts.push(value.slice(start));return parts;};
+  const splitJoinedJobTitles=(value:string)=>{const match=dateRange.exec(value);dateRange.lastIndex=0;if(!match||match.index===undefined)return [value];const prefix=value.slice(0,match.index),boundary=prefix.lastIndexOf(". ");if(boundary<0)return [value];const title=prefix.slice(boundary+2).trim();if(title.length<8||title.length>130||!/(engineer|scientist|developer|manager|architect|analyst|consultant|designer|researcher|specialist)/i.test(title))return [value];return [prefix.slice(0,boundary+1),value.slice(boundary+2)];};
+  const sectionItems=(items:string[],maxLength=500,maxItems=60)=>unique(items.flatMap(line=>line.split(/\s*[|•●▪◦]\s*/)).flatMap(splitDateSeparatedEntries).flatMap(splitJoinedJobTitles).map(item=>redactContact(item).replace(/\[contact hidden\]/gi,"").replace(/\s+/g," ").trim()).filter(item=>item.length>2).map(item=>item.slice(0,maxLength)).slice(0,maxItems));
   const roles=sectionItems(sections.experience),education=sectionItems(sections.education,260,30),certifications=sectionItems(sections.certifications,300,30),publications=sectionItems(sections.publications,500,30);
   return {
     summary,

@@ -8,14 +8,16 @@ describe("resume profile extraction", () => {
     const resume = [
       "Mohd Sample", "SUMMARY", "AI architect with five years building production systems.",
       "SKILLS", "Python, JavaScript, LangGraph, Supabase, RAG",
-      "PROFESSIONAL EXPERIENCE", "Lead Data Scientist, Example Co", "2024 – Present | Lucknow",
-      bullets, "EDUCATION", "Example University, Master of Computer Applications", "2021",
+      "PROFESSIONAL EXPERIENCE", "Lead Data Scientist, Example Co", "02/2024 – Present | Lucknow",
+      bullets + " Processed the launch. Data Scientist, Example Two 02/2022 – 10/2023", "EDUCATION", "Example University, Master of Computer Applications 04/2019 – 06/2021 Example University, Bachelor of Computer Applications 03/2016 – 04/2019",
       "PUBLICATIONS", "Example Research: A practical study of AI systems.", "Published in Example Journal, 2024.",
     ].join("\n");
     const profile = extractProfile(resume, { name: "Mohd Sample", location: "Lucknow" });
     expect(profile.summary).toContain("AI architect with five years");
     expect(profile.roles.length).toBeGreaterThan(10);
     expect(profile.roles.join(" ")).toContain("Delivered measurable outcome 12");
+    expect(profile.roles.some(role => role.startsWith("Data Scientist, Example Two"))).toBe(true);
+    expect(profile.education).toHaveLength(2);
     expect(profile.education.join(" ")).toContain("Master of Computer Applications");
     expect(profile.publications?.join(" ")).toContain("Example Journal");
     expect(profile.skills).toContain("langgraph");
