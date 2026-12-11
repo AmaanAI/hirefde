@@ -1,3 +1,53 @@
-import {notFound} from "next/navigation"; import {getSupabase} from "@/lib/supabase"; import {ReportForm} from "@/components/report-form"; import {ProfileControls} from "@/components/profile-controls"; import {redactContact} from "@/lib/sensitive";
-export default async function CandidatePage({params,searchParams}:{params:Promise<{id:string}>;searchParams?:Promise<Record<string,string|undefined>>}){const {id}=await params;let c:any;try{const {data,error}=await getSupabase().from("candidates").select("id,name,location,structured_profile,skills,experience_years,created_at,show_email,show_phone,email,phone").eq("id",id).eq("visibility",true).not("publication_consent_version","is",null).is("withdrawn_at",null).is("hidden_at",null).eq("sensitive_data_flag",false).single();if(error)throw error;c=data}catch{notFound()}const stored=c.structured_profile??{};const p={...stored,summary:typeof stored.summary==="string"?redactContact(stored.summary):"",roles:Array.isArray(stored.roles)?stored.roles.map((r:string)=>redactContact(r)):[],education:Array.isArray(stored.education)?stored.education.map((r:string)=>redactContact(r)):[]};return <section className="container page-shell"><div className="profile-head"><div className="avatar avatar-large">{c.name.slice(0,1).toUpperCase()}</div><div><div className="eyebrow">PUBLIC CANDIDATE PROFILE</div><h1>{c.name}</h1><p>{c.location} · {c.experience_years??"Experience not stated"} years</p></div></div><div className="profile-layout"><article className="form-card profile-content"><h2>Professional summary</h2><p>{p.summary}</p><h2>Skills</h2><div className="skill-list">{(c.skills??[]).map((s:string)=><span className="chip" key={s}>{s}</span>)}</div>{p.roles?.length>0&&<><h2>Experience</h2><ul>{p.roles.map((r:string,i:number)=><li key={`${i}-${r}`}>{r}</li>)}</ul></>}{p.education?.length>0&&<><h2>Education</h2><ul>{p.education.map((r:string,i:number)=><li key={`${i}-${r}`}>{r}</li>)}</ul></>}<p className="fine-print">Raw resume text and embeddings are never returned to public pages.</p><ReportForm kind="profile" targetId={id}/></article><aside className="form-card contact-card"><div className="eyebrow">CONTACT OPTIONS</div><h2>Reach {c.name.split(" ")[0]}</h2>{c.show_email&&c.email&&<a className="button button-full" href={`mailto:${c.email}`}>Email candidate</a>}{c.show_phone&&c.phone&&<a className="button button-secondary button-full" href={`tel:${c.phone}`}>Call candidate</a>}{!c.show_email&&!c.show_phone&&<p>Contact details are private.</p>}<p className="fine-print">Only contact options selected by the candidate are displayed.</p></aside></div><ProfileControls id={id}/></section>}
+import { notFound } from "next/navigation";
+import { getSupabase } from "@/lib/supabase";
+import { ReportForm } from "@/components/report-form";
+import { ProfileControls } from "@/components/profile-controls";
+import { ContactActions } from "@/components/contact-actions";
+import { publicSummary, redactContact } from "@/lib/sensitive";
 
+export default async function CandidatePage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  let candidate: any;
+  try {
+    const { data, error } = await getSupabase().from("candidates")
+      .select("id,name,location,structured_profile,skills,experience_years,show_email,show_phone,email,phone")
+      .eq("id", id).eq("visibility", true).not("publication_consent_version", "is", null)
+      .is("withdrawn_at", null).is("hidden_at", null).eq("sensitive_data_flag", false).single();
+    if (error) throw error;
+    candidate = data;
+  } catch {
+    notFound();
+  }
+
+  const stored = candidate.structured_profile ?? {};
+  const name = redactContact(String(candidate.name ?? "Candidate"));
+  const location = redactContact(String(candidate.location ?? ""));
+  const summary = publicSummary(String(stored.summary ?? ""));
+  const roles = Array.isArray(stored.roles) ? stored.roles.map((value: string) => redactContact(value)).filter(Boolean) : [];
+  const education = Array.isArray(stored.education) ? stored.education.map((value: string) => redactContact(value)).filter(Boolean) : [];
+  const certifications = Array.isArray(stored.certifications) ? stored.certifications.map((value: string) => redactContact(value)).filter(Boolean) : [];
+  const email = candidate.show_email ? candidate.email : null;
+  const phone = candidate.show_phone ? candidate.phone : null;
+
+  return <section className="container page-shell profile-page">
+    <header className="profile-intro">
+      <div className="avatar avatar-large">{name.trim().slice(0, 1).toUpperCase()}</div>
+      <div className="profile-title"><div className="eyebrow">PUBLIC CANDIDATE PROFILE</div><h1>{name}</h1><p>{location || "Location not specified"}<span aria-hidden="true"> · </span>{candidate.experience_years ?? "Experience not stated"}{candidate.experience_years === null ? "" : " years"}</p></div>
+    </header>
+    <div className="profile-layout">
+      <div className="profile-main">
+        <section className="profile-section"><div className="profile-section-heading"><span>01</span><h2>Professional summary</h2></div><p className="profile-summary">{summary || "No short summary was provided."}</p></section>
+        <section className="profile-section"><div className="profile-section-heading"><span>02</span><h2>Skills</h2></div>{candidate.skills?.length ? <div className="skill-list">{candidate.skills.map((skill: string) => <span className="chip" key={skill}>{skill}</span>)}</div> : <p className="muted">No skills listed.</p>}</section>
+        {roles.length > 0 && <section className="profile-section"><div className="profile-section-heading"><span>03</span><h2>Experience</h2></div><ul className="profile-list">{roles.map((role: string, index: number) => <li key={`${index}-${role}`}>{role}</li>)}</ul></section>}
+        {education.length > 0 && <section className="profile-section"><div className="profile-section-heading"><span>04</span><h2>Education</h2></div><ul className="profile-list">{education.map((item: string, index: number) => <li key={`${index}-${item}`}>{item}</li>)}</ul></section>}
+        {certifications.length > 0 && <section className="profile-section"><div className="profile-section-heading"><span>05</span><h2>Certifications</h2></div><ul className="profile-list">{certifications.map((item: string, index: number) => <li key={`${index}-${item}`}>{item}</li>)}</ul></section>}
+        <p className="profile-data-note">Only the profile fields shown here are public. The original resume text and matching embedding are not displayed.</p>
+        <div className="profile-report"><ReportForm kind="profile" targetId={id} /></div>
+      </div>
+      <aside className="profile-sidebar">
+        <section className="contact-card profile-section"><div className="eyebrow">CONTACT OPTIONS</div><h2>Reach {name.split(" ")[0]}</h2><ContactActions email={email} phone={phone} /></section>
+        <ProfileControls id={id} />
+      </aside>
+    </div>
+  </section>;
+}
