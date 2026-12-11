@@ -23,7 +23,7 @@ export function scoreCandidate(candidate: CandidateProfile, job: {
     else experience = 100;
   }
   const jobWords = tokens(`${job.title} ${job.description}`);
-  const candidateWords = tokens(candidate.raw_text);
+  const candidateWords = tokens(candidate.raw_text ?? candidate.structured_profile?.summary ?? "");
   const common = [...jobWords].filter(word => candidateWords.has(word) && word.length > 2);
   const domain = Math.min(100, Math.round((common.length / Math.max(1, Math.min(jobWords.size, 30))) * 100));
   const seniority = experience;
@@ -44,3 +44,4 @@ export function scoreCandidate(candidate: CandidateProfile, job: {
     reasons, gaps,
   };
 }
+

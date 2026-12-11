@@ -1,10 +1,10 @@
 export type CandidateProfile = {
   id: string;
   name: string;
-  email: string;
-  phone: string | null;
+  email?: string;
+  phone?: string | null;
   location: string;
-  raw_text: string;
+  raw_text?: string;
   structured_profile: StructuredProfile;
   skills: string[];
   experience_years: number | null;

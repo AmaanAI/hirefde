@@ -1,0 +1,4 @@
+-- Run after migrations 001, 002 and 003 in Supabase SQL Editor.
+select schemaname, tablename, rowsecurity from pg_tables where schemaname='public' and tablename in ('candidates','jobs','rate_limits','consent_events','privacy_requests','content_reports','audit_events') order by tablename;
+select grantee, table_name, privilege_type from information_schema.role_table_grants where table_schema='public' and table_name in ('candidates','jobs','rate_limits','consent_events','privacy_requests','content_reports','audit_events') and grantee in ('anon','authenticated') order by table_name,grantee,privilege_type;
+select routine_name, grantee, privilege_type from information_schema.routine_privileges where routine_schema='public' and routine_name in ('search_candidates','consume_rate_limit') and grantee in ('anon','authenticated','service_role') order by routine_name,grantee;

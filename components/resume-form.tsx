@@ -1,91 +1,15 @@
 "use client";
-import { useCallback, useState } from "react";
-import { useRouter } from "next/navigation";
-import * as pdfjs from "pdfjs-dist";
-import mammoth from "mammoth";
-import { pipeline } from "@huggingface/transformers";
-import { extractProfile, normalizeText } from "@/lib/profile";
-import { Turnstile } from "@/components/turnstile";
+import {useCallback,useState} from "react"; import {useRouter} from "next/navigation"; import * as pdfjs from "pdfjs-dist"; import mammoth from "mammoth"; import {pipeline} from "@huggingface/transformers"; import {extractProfile,normalizeText} from "@/lib/profile"; import {Turnstile} from "@/components/turnstile";
+let extractorPromise:Promise<any>|null=null; async function makeEmbedding(text:string){if(!extractorPromise)extractorPromise=pipeline("feature-extraction","Xenova/all-MiniLM-L6-v2",{dtype:"q8"});const x=await extractorPromise;const o=await x(text.slice(0,8000),{pooling:"mean",normalize:true});return Array.from(o.data as Float32Array)}
+const VERSION="2026-12-11-v1";
+export function ResumeForm(){const router=useRouter();const [file,setFile]=useState<File|null>(null),[name,setName]=useState(""),[email,setEmail]=useState(""),[phone,setPhone]=useState(""),[location,setLocation]=useState(""),[employmentType,setEmploymentType]=useState("Full-time"),[workMode,setWorkMode]=useState("Any"),[rawText,setRawText]=useState(""),[publish,setPublish]=useState(false),[showEmail,setShowEmail]=useState(false),[showPhone,setShowPhone]=useState(false),[preview,setPreview]=useState(false),[token,setToken]=useState(""),[busy,setBusy]=useState(false),[status,setStatus]=useState(""),[error,setError]=useState(""),[website,setWebsite]=useState("");
+const readFile=useCallback(async(f:File)=>{setError("");setStatus("Checking and extracting resume locally…");try{if(f.size>8*1024*1024)throw Error("Maximum file size is 8 MB.");const b=new Uint8Array(await f.slice(0,4).arrayBuffer()),pdf=b[0]===0x25&&b[1]===0x50&&b[2]===0x44&&b[3]===0x46,docx=b[0]===0x50&&b[1]===0x4b&&b[2]===0x03&&b[3]===0x04;if((!f.name.toLowerCase().endsWith(".pdf")||!pdf)&&(!f.name.toLowerCase().endsWith(".docx")||!docx))throw Error("File content must match a PDF or DOCX extension.");let text="";if(pdf){pdfjs.GlobalWorkerOptions.workerSrc=`https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.mjs`;const doc=await pdfjs.getDocument({data:await f.arrayBuffer(),isEvalSupported:false}).promise;if(doc.numPages>100)throw Error("Resume exceeds the 100-page limit.");for(let i=1;i<=doc.numPages;i++){const page=await doc.getPage(i),content=await page.getTextContent();text+=content.items.map((x:any)=>"str"in x?x.str:"").join(" ")+"\n";}}else{text=(await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value;}text=normalizeText(text);if(text.length<80)throw Error("Very little readable text found.");setRawText(text.slice(0,30000));setPreview(false);setStatus("Text extracted on this device. The original file is never uploaded.");}catch(e){setRawText("");setError(e instanceof Error?e.message:"Could not read file.");setStatus("");}},[]);
+async function submit(e:React.FormEvent){e.preventDefault();setError("");if(!rawText)return setError("Choose and review a resume first.");if(!publish)return setError("Publication is optional; select the unchecked publication consent to continue.");if(!preview)return setError("Review the public profile preview before publishing.");setBusy(true);try{const profile=extractProfile(rawText,{name,location,employmentType,workMode}),embedding=await makeEmbedding(`${name}\n${location}\n${rawText}`);const r=await fetch("/api/candidates",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,email,phone,location,raw_text:rawText,structured_profile:profile,embedding,publication_consent:true,show_email:showEmail,show_phone:showPhone,consent_version:VERSION,preview_confirmed:true,sensitive_data_acknowledged:true,turnstileToken:token,website})});const d=await r.json();if(!r.ok)throw Error(d.error||"Submission failed.");setStatus("Published with your choices. Save your private profile-control link now.");localStorage.setItem(`hirefde-profile-token-${d.id}`,d.managementToken);router.push(`/candidates/${d.id}`);}catch(e){setError(e instanceof Error?e.message:"Something went wrong.");setStatus("");}finally{setBusy(false)}}
+const profile=rawText?extractProfile(rawText,{name:name||"Your name",location:location||"Your location",employmentType,workMode}):null;
+return <form className="form-stack" onSubmit={submit}><label className="field"><span>Resume (PDF or DOCX, max 8 MB)</span><input type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={e=>{const f=e.target.files?.[0]??null;setFile(f);setRawText("");if(f)void readFile(f)}} required/></label>{file&&<p className="help">{file.name} · processed locally</p>}{rawText&&<label className="field"><span>Extracted text — inspect and remove sensitive identifiers</span><textarea value={rawText} onChange={e=>setRawText(e.target.value)} rows={9} maxLength={30000}/></label>}
+<div className="form-grid"><label className="field">Full name<input required value={name} onChange={e=>setName(e.target.value)}/></label><label className="field">Email (private by default)<input required type="email" value={email} onChange={e=>setEmail(e.target.value)}/></label><label className="field">Phone (private by default)<input value={phone} onChange={e=>setPhone(e.target.value)}/></label><label className="field">Location<input required value={location} onChange={e=>setLocation(e.target.value)}/></label><label className="field">Employment type<select value={employmentType} onChange={e=>setEmploymentType(e.target.value)}><option>Full-time</option><option>Contract</option><option>Part-time</option><option>Internship</option><option>Any</option></select></label><label className="field">Work preference<select value={workMode} onChange={e=>setWorkMode(e.target.value)}><option>Any</option><option>Remote</option><option>Hybrid</option><option>On-site</option></select></label></div>
+{rawText&&<button type="button" className="button button-secondary" onClick={()=>setPreview(!preview)}>{preview?"Hide":"Preview public profile"}</button>}{preview&&profile&&<section className="card" aria-label="Final public profile preview"><h2>Preview — public fields</h2><strong>{name||"Your name"}</strong><p>{location} · {profile.experience_years??"Experience not stated"} years</p><p>{profile.summary}</p><div className="skill-list">{profile.skills.map(x=><span className="chip" key={x}>{x}</span>)}</div><p>{showEmail?email:"Email hidden"} · {showPhone&&phone?phone:"Phone hidden"}</p><p>Resume text is included in public profile after publication.</p></section>}
+<label className="consent"><input type="checkbox" checked={showEmail} onChange={e=>setShowEmail(e.target.checked)}/><span>Show my email publicly (optional, unchecked)</span></label><label className="consent"><input type="checkbox" checked={showPhone} onChange={e=>setShowPhone(e.target.checked)}/><span>Show my phone publicly (optional, unchecked)</span></label><label className="consent"><input type="checkbox" checked={publish} onChange={e=>setPublish(e.target.checked)}/><span><b>Optional publication consent (unchecked):</b> I agree to publish my reviewed profile, extracted resume text, name, skills, experience, and location for public search. Public information may be copied by others. Resume upload alone does not publish anything. I can withdraw using the private control link or email privacy@hirefde.online.</span></label>
+<div className="honeypot" aria-hidden="true"><input value={website} onChange={e=>setWebsite(e.target.value)}/></div><Turnstile onToken={setToken}/>{status&&<p className="status">{status}</p>}{error&&<p className="error">{error}</p>}<button className="button" disabled={busy||!rawText||!publish||!preview}>{busy?"Publishing…":"Publish my profile"}</button><p className="fine-print">Consent version {VERSION}. Contact visibility choices are separate from publication.</p></form>}
 
-let extractorPromise: Promise<any> | null = null;
-async function makeEmbedding(text: string): Promise<number[]> {
-  if (!extractorPromise) extractorPromise = pipeline("feature-extraction", "Xenova/all-MiniLM-L6-v2", { dtype: "q8" });
-  const extractor = await extractorPromise;
-  const result = await extractor(text.slice(0, 8000), { pooling: "mean", normalize: true });
-  return Array.from(result.data as Float32Array);
-}
 
-export function ResumeForm() {
-  const router = useRouter();
-  const [file, setFile] = useState<File | null>(null);
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
-  const [location, setLocation] = useState("");
-  const [employmentType, setEmploymentType] = useState("Full-time");
-  const [workMode, setWorkMode] = useState("Any");
-  const [rawText, setRawText] = useState("");
-  const [consent, setConsent] = useState(false);
-  const [turnstileToken, setTurnstileToken] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState("");
-  const [error, setError] = useState("");
-  const [website, setWebsite] = useState("");
-
-  const readFile = useCallback(async (selected: File) => {
-    setError(""); setStatus("Extracting text in your browser…");
-    try {
-      let text = "";
-      if (selected.type === "application/pdf" || selected.name.toLowerCase().endsWith(".pdf")) {
-        pdfjs.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.mjs`;
-        const pdf = await pdfjs.getDocument({ data: await selected.arrayBuffer() }).promise;
-        const pages: string[] = [];
-        for (let i = 1; i <= pdf.numPages; i++) {
-          const page = await pdf.getPage(i);
-          const content = await page.getTextContent();
-          pages.push(content.items.map((item: any) => "str" in item ? item.str : "").join(" "));
-        }
-        text = pages.join("\n\n");
-      } else if (selected.name.toLowerCase().endsWith(".docx") || selected.type.includes("wordprocessingml")) {
-        const result = await mammoth.extractRawText({ arrayBuffer: await selected.arrayBuffer() });
-        text = result.value;
-      } else throw new Error("Please upload a PDF or DOCX file.");
-      text = normalizeText(text);
-      if (text.length < 80) throw new Error("Very little text was found. If this is a scanned PDF, please upload a text-readable resume.");
-      if (text.length > 30000) text = text.slice(0, 30000);
-      setRawText(text); setStatus(`Extracted ${text.length.toLocaleString()} characters. The original file stays in your browser.`);
-    } catch (e) { setRawText(""); setError(e instanceof Error ? e.message : "Could not extract this file."); setStatus(""); }
-  }, []);
-
-  async function submit(event: React.FormEvent) {
-    event.preventDefault(); setError("");
-    if (!rawText) return setError("Upload a resume and extract its text first.");
-    if (!consent) return setError("Please read and accept the public-profile consent.");
-    setBusy(true);
-    try {
-      setStatus("Preparing your searchable profile on this device. The first model download may take a little while…");
-      const profile = extractProfile(rawText, { name, location, employmentType, workMode });
-      const embedding = await makeEmbedding(`${name}\n${location}\n${rawText}`);
-      setStatus("Submitting your public profile…");
-      const response = await fetch("/api/candidates", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, email, phone, location, raw_text: rawText, structured_profile: profile, embedding, consent, turnstileToken, website }) });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Submission failed.");
-      setStatus("Your profile is now public and searchable.");
-      router.push(`/candidates/${data.id}?submitted=1`);
-    } catch (e) { setError(e instanceof Error ? e.message : "Something went wrong."); setStatus(""); }
-    finally { setBusy(false); }
-  }
-
-  return <form className="form-stack" onSubmit={submit}>
-    <label className="field"><span>Resume file (PDF or DOCX)</span><input type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={e => { const f = e.target.files?.[0] ?? null; setFile(f); setRawText(""); if (f) void readFile(f); }} required /></label>
-    {file && <p className="help">Selected: {file.name}. The file is processed locally and is never uploaded.</p>}
-    {rawText && <label className="field"><span>Extracted resume text — review before publishing</span><textarea value={rawText} onChange={e => setRawText(e.target.value)} rows={10} maxLength={30000} /></label>}
-    <div className="form-grid"><label className="field"><span>Full name *</span><input required minLength={2} maxLength={120} value={name} onChange={e => setName(e.target.value)} /></label><label className="field"><span>Email address *</span><input required type="email" value={email} onChange={e => setEmail(e.target.value)} /></label><label className="field"><span>Phone (optional)</span><input value={phone} onChange={e => setPhone(e.target.value)} /></label><label className="field"><span>Location *</span><input required value={location} onChange={e => setLocation(e.target.value)} placeholder="City, Country" /></label><label className="field"><span>Employment type</span><select value={employmentType} onChange={e => setEmploymentType(e.target.value)}><option>Full-time</option><option>Contract</option><option>Part-time</option><option>Internship</option><option>Any</option></select></label><label className="field"><span>Work preference</span><select value={workMode} onChange={e => setWorkMode(e.target.value)}><option>Any</option><option>Remote</option><option>Hybrid</option><option>On-site</option></select></label></div>
-    <label className="consent"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} /><span>I understand that my extracted profile and the contact information I provide will be publicly accessible, searchable, downloadable and may be copied or scraped by third parties. I consent to publication. I can email the platform to request correction or deletion, subject to applicable law.</span></label>
-    <div className="honeypot" aria-hidden="true"><label>Leave this field empty<input tabIndex={-1} autoComplete="off" value={website} onChange={e => setWebsite(e.target.value)} /></label></div>
-    <Turnstile onToken={setTurnstileToken} />
-    {status && <p className="status">{status}</p>}{error && <p className="error">{error}</p>}
-    <button className="button" disabled={busy || !rawText}>{busy ? "Publishing…" : "Publish my profile"}</button>
-    <p className="fine-print">No account. No password. No resume file retained. <a href="/privacy">Read the privacy notice.</a></p>
-  </form>;
-}

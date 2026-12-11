@@ -23,7 +23,12 @@ export const candidateSchema = z.object({
     notice_period: z.string().max(100).optional(),
   }),
   embedding,
-  consent: z.literal(true),
+  publication_consent: z.literal(true),
+  show_email: z.boolean().default(false),
+  show_phone: z.boolean().default(false),
+  consent_version: z.literal("2026-12-11-v1"),
+  preview_confirmed: z.literal(true),
+  sensitive_data_acknowledged: z.literal(true),
   website: z.string().max(0).optional(),
   turnstileToken: z.string().optional(),
 });
@@ -39,7 +44,9 @@ export const jobSchema = z.object({
   experience_max: z.number().min(0).max(60).nullable().optional(),
   salary_range: z.string().max(100).optional(),
   embedding,
-  consent: z.literal(true),
+  recruiter_terms_accepted: z.literal(true),
+  recruiter_terms_version: z.literal("2026-12-11-v1"),
+  job_authorised: z.literal(true),
   website: z.string().max(0).optional(),
   turnstileToken: z.string().optional(),
 });
@@ -50,6 +57,13 @@ export const matchSchema = z.object({
   location: z.string().max(120).optional(),
   experience_min: z.number().min(0).max(60).nullable().optional(),
   experience_max: z.number().min(0).max(60).nullable().optional(),
-  limit: z.number().int().min(1).max(100).default(30),
-  offset: z.number().int().min(0).default(0),
+  limit: z.number().int().min(1).max(30).default(20),
+  offset: z.number().int().min(0).max(300).default(0),
 });
+
+export const privacyRequestSchema = z.object({
+  email, profile_url: z.string().url().max(1000).optional(),
+  request_type: z.enum(["access", "correction", "hide", "removal", "other"]),
+  message: z.string().trim().min(10).max(4000),
+});
+export const reportSchema = z.object({kind:z.enum(["job","profile"]),target_id:z.string().uuid(),reason:z.enum(["fraud","spam","inaccurate","abuse","privacy","other"]),details:z.string().trim().min(10).max(2000),email:email.optional()});
