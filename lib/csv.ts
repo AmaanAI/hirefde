@@ -8,9 +8,9 @@ function cell(value: unknown) {
 }
 
 export function matchesToCsv(matches: MatchResult[]) {
-  const headers = ["Name", "Email", "Phone", "Location", "Experience years", "Skills", "Match score", "Match explanation", "Profile URL"];
+  const headers = ["Name", "Location", "Experience years", "Skills", "Match score", "Match explanation", "Profile URL"];
   const rows = matches.map(({ candidate, score, reasons }) => [
-    candidate.name, candidate.email, candidate.phone ?? "", candidate.location,
+    candidate.name, candidate.location,
     candidate.experience_years ?? "", candidate.skills.join("; "), score,
     reasons.join(" | "), `${process.env.NEXT_PUBLIC_SITE_URL ?? "https://hirefde.online"}/candidates/${candidate.id}`,
   ]);

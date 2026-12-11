@@ -1,2 +1,27 @@
-import {PrivacyRequestForm} from "@/components/privacy-request-form";
-export default function PrivacyPage(){const email=process.env.NEXT_PUBLIC_PRIVACY_EMAIL??"privacy@hirefde.online";return <section className="container page-shell prose"><div className="eyebrow">DATA AND PRIVACY</div><h1>Privacy <em>notice.</em></h1><p className="lead">Contact details are private by default. Candidate publication requires a separate affirmative choice. Published profile content can still be copied by third parties.</p><h2>Make a request</h2><p>Submit the form or email <a href={`mailto:${email}`}>{email}</a>. We record requests for operator review. We may ask for proportionate verification before disclosing or permanently deleting data. Urgent hide requests are actioned promptly after identity/control is verified.</p><PrivacyRequestForm/><h2>What is processed</h2><p>The original resume is parsed in your browser and is not uploaded. If you consent to publication, extracted text, structured profile data, and an embedding are stored. Email and phone are stored privately and are shown only when their separate visibility options are selected.</p><h2>Copies and backups</h2><p>Removal immediately excludes the profile from live search and clears active profile data and embeddings. Database backups may retain encrypted copies until the provider’s configured backup retention expires; restore procedures must reapply deletions recorded after the backup. Public copies made by third parties cannot be recalled.</p><h2>Operator workflow</h2><ol><li>Acknowledge and log the reference number.</li><li>Verify the requester proportionately; do not request unnecessary identity documents.</li><li>Hide immediately where requested while verification is completed.</li><li>Search candidate records, object storage and derived indexes, then delete or correct the requested data.</li><li>Record action and completion time without retaining resume contents.</li><li>Reply to the requester and close the log.</li></ol><p className="fine-print">This product notice and workflow are implementation drafts, not legal advice or certification.</p></section>}
+import { PrivacyRequestForm } from "@/components/privacy-request-form";
+
+export const metadata = { title: "Privacy notice" };
+
+export default function PrivacyPage() {
+  const email = process.env.NEXT_PUBLIC_PRIVACY_EMAIL ?? "privacy@hirefde.online";
+  return <section className="container page-shell prose">
+    <div className="eyebrow">DATA AND PRIVACY</div>
+    <h1>Privacy <em>notice.</em></h1>
+    <p className="lead">This page explains what Hirefde stores and what appears publicly. Public information can be copied by other people or services.</p>
+    <h2>Information candidates provide</h2>
+    <p>The resume file is read in your browser and is not uploaded. If you choose to publish, Hirefde receives the extracted resume text, the profile fields derived from it, an embedding used for matching, and the name, location and contact details you enter.</p>
+    <h2>What is public</h2>
+    <p>Your profile is published only after you review the preview and select publication consent. The public profile shows your name, location, summary, skills, experience and the roles and education shown in the preview. Email and phone are private unless you separately choose to show each one. The raw extracted resume text and embedding are not returned by public profile pages or candidate search.</p>
+    <p>Job listings and the company contact details submitted with them are public. Recruiters must confirm they are authorised to publish a listing.</p>
+    <h2>Matching and storage</h2>
+    <p>Hirefde stores extracted text, structured profile data and an embedding to support search and matching. The embedding and raw text are not shown on public profile pages. The submitted resume file itself is not stored by Hirefde.</p>
+    <h2>Hide, withdrawal and removal</h2>
+    <p>Use the private profile controls on the browser where you published to hide your profile or remove its active record. Submitting the request form below only creates a request for manual review; it does not immediately hide or delete a profile, and it does not send an automatic email confirmation. For urgent help, use your private profile controls or email <a href={`mailto:${email}`}>{email}</a> with the profile URL.</p>
+    <h2>Backups and third-party copies</h2>
+    <p>Deleted information may remain in provider backups until the configured backup-retention period expires. Hirefde cannot remove copies that other people or services made while information was public. The live database and provider retention settings must be checked by the operator.</p>
+    <h2>Contact and requests</h2>
+    <p>You can submit a request below or email <a href={`mailto:${email}`}>{email}</a>. The form records your details in Hirefde for an operator to review. Do not include sensitive identity documents or unnecessary personal information.</p>
+    <PrivacyRequestForm />
+    <p className="fine-print">Last updated December 11, 2026.</p>
+  </section>;
+}
