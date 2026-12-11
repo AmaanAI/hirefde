@@ -18,6 +18,7 @@ export type StructuredProfile = {
   roles: string[];
   education: string[];
   certifications: string[];
+  publications?: string[];
   location: string;
   employment_type: string[];
   work_mode: string[];

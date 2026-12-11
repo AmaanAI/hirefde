@@ -26,6 +26,7 @@ export default async function CandidatePage({ params }: { params: Promise<{ id: 
   const roles = Array.isArray(stored.roles) ? stored.roles.map((value: string) => redactContact(value)).filter(Boolean) : [];
   const education = Array.isArray(stored.education) ? stored.education.map((value: string) => redactContact(value)).filter(Boolean) : [];
   const certifications = Array.isArray(stored.certifications) ? stored.certifications.map((value: string) => redactContact(value)).filter(Boolean) : [];
+  const publications = Array.isArray(stored.publications) ? stored.publications.map((value: string) => redactContact(value)).filter(Boolean) : [];
   const email = candidate.show_email ? candidate.email : null;
   const phone = candidate.show_phone ? candidate.phone : null;
 
@@ -41,6 +42,7 @@ export default async function CandidatePage({ params }: { params: Promise<{ id: 
         {roles.length > 0 && <section className="profile-section"><div className="profile-section-heading"><span>03</span><h2>Experience</h2></div><ul className="profile-list">{roles.map((role: string, index: number) => <li key={`${index}-${role}`}>{role}</li>)}</ul></section>}
         {education.length > 0 && <section className="profile-section"><div className="profile-section-heading"><span>04</span><h2>Education</h2></div><ul className="profile-list">{education.map((item: string, index: number) => <li key={`${index}-${item}`}>{item}</li>)}</ul></section>}
         {certifications.length > 0 && <section className="profile-section"><div className="profile-section-heading"><span>05</span><h2>Certifications</h2></div><ul className="profile-list">{certifications.map((item: string, index: number) => <li key={`${index}-${item}`}>{item}</li>)}</ul></section>}
+        {publications.length > 0 && <section className="profile-section"><div className="profile-section-heading"><span>06</span><h2>Publications & selected work</h2></div><ul className="profile-list">{publications.map((item: string, index: number) => <li key={`${index}-${item}`}>{item}</li>)}</ul></section>}
         <p className="profile-data-note">Only the profile fields shown here are public. The original resume text and matching embedding are not displayed.</p>
       </div>
       <aside className="profile-sidebar">
