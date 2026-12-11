@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
-import { getSupabase } from "@/lib/supabase";
 import { ReportForm } from "@/components/report-form";
+import { getSupabase } from "@/lib/supabase";
 import { ProfileControls } from "@/components/profile-controls";
 import { ContactActions } from "@/components/contact-actions";
 import { publicSummary, redactContact } from "@/lib/sensitive";
@@ -42,11 +42,11 @@ export default async function CandidatePage({ params }: { params: Promise<{ id: 
         {education.length > 0 && <section className="profile-section"><div className="profile-section-heading"><span>04</span><h2>Education</h2></div><ul className="profile-list">{education.map((item: string, index: number) => <li key={`${index}-${item}`}>{item}</li>)}</ul></section>}
         {certifications.length > 0 && <section className="profile-section"><div className="profile-section-heading"><span>05</span><h2>Certifications</h2></div><ul className="profile-list">{certifications.map((item: string, index: number) => <li key={`${index}-${item}`}>{item}</li>)}</ul></section>}
         <p className="profile-data-note">Only the profile fields shown here are public. The original resume text and matching embedding are not displayed.</p>
-        <div className="profile-report"><ReportForm kind="profile" targetId={id} /></div>
       </div>
       <aside className="profile-sidebar">
         <section className="contact-card profile-section"><div className="eyebrow">CONTACT OPTIONS</div><h2>Reach {name.split(" ")[0]}</h2><ContactActions email={email} phone={phone} /></section>
         <ProfileControls id={id} />
+        <div className="profile-report"><ReportForm kind="profile" targetId={id} /></div>
       </aside>
     </div>
   </section>;
