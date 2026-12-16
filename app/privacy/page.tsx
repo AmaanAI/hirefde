@@ -4,24 +4,86 @@ export const metadata = { title: "Privacy notice" };
 
 export default function PrivacyPage() {
   const email = process.env.NEXT_PUBLIC_PRIVACY_EMAIL ?? "privacy@hirefde.online";
-  return <section className="container page-shell prose">
-    <div className="eyebrow">DATA AND PRIVACY</div>
-    <h1>Privacy <em>notice.</em></h1>
-    <p className="lead">This page explains what Hirefde stores and what appears publicly. Public information can be copied by other people or services.</p>
-    <h2>Information candidates provide</h2>
-    <p>The resume file is read in your browser and is not uploaded. If you choose to publish, Hirefde receives the extracted resume text, the profile fields derived from it, an embedding used for matching, and the name, location and contact details you enter.</p>
-    <h2>What is public</h2>
-    <p>Your profile is published only after you review the preview and select publication consent. The public profile shows your name, location, summary, skills, experience and the roles and education shown in the preview. Email and phone are private unless you separately choose to show each one. The raw extracted resume text and embedding are not returned by public profile pages or candidate search.</p>
-    <p>Job listings and the company contact details submitted with them are public. Recruiters must confirm they are authorised to publish a listing.</p>
-    <h2>Matching and storage</h2>
-    <p>Hirefde stores extracted text, structured profile data and an embedding to support search and matching. The embedding and raw text are not shown on public profile pages. The submitted resume file itself is not stored by Hirefde.</p>
-    <h2>Hide, withdrawal and removal</h2>
-    <p>Use the private profile controls on the browser where you published to hide your profile or remove its active record. Submitting the request form below only creates a request for manual review; it does not immediately hide or delete a profile, and it does not send an automatic email confirmation. For urgent help, use your private profile controls or email <a href={`mailto:${email}`}>{email}</a> with the profile URL.</p>
-    <h2>Backups and third-party copies</h2>
-    <p>Deleted information may remain in provider backups until the configured backup-retention period expires. Hirefde cannot remove copies that other people or services made while information was public. The live database and provider retention settings must be checked by the operator.</p>
-    <h2>Contact and requests</h2>
-    <p>You can submit a request below or email <a href={`mailto:${email}`}>{email}</a>. The form records your details in Hirefde for an operator to review. Do not include sensitive identity documents or unnecessary personal information.</p>
-    <PrivacyRequestForm />
-    <p className="fine-print">Last updated December 11, 2026.</p>
-  </section>;
+
+  return (
+    <section className="container page-shell prose">
+      <div className="eyebrow">DATA AND PRIVACY</div>
+      <h1>Privacy <em>notice.</em></h1>
+      <p className="lead">
+        This notice describes the information Hirefde processes to operate its public candidate and job
+        directories, how public visibility works, and how to contact us about your information.
+      </p>
+
+      <h2>Information processed</h2>
+      <p>
+        When a candidate prepares a profile, the resume is read in the browser; the original PDF or DOCX
+        file is not uploaded to Hirefde. If the candidate publishes, Hirefde stores the extracted resume
+        text, structured profile fields, skills, matching embedding, name, location, and contact details
+        supplied. The browser creates the matching embedding using the open-source model described on the
+        <a href="/methodology"> methodology page</a>; the resume text is not sent to an AI inference API
+        for that step.
+      </p>
+      <p>
+        Recruiter submissions include the job description, company details, contact email, and listing
+        authorisation. Privacy requests and content reports include the information entered in their
+        forms. Hirefde also records consent, request, and security events and uses a hashed network
+        address for application rate limiting.
+      </p>
+
+      <h2>What becomes public</h2>
+      <p>
+        Candidate information is published only after the candidate reviews the profile preview and gives
+        explicit publication consent. The profile fields shown in that preview become public and may be
+        indexed, copied, downloaded, or scraped by other people and services. Email and phone visibility
+        are separate choices. Contact details are shown only when the candidate selects the corresponding
+        visibility option. Raw extracted resume text and matching embeddings are not returned by public
+        profile or directory pages.
+      </p>
+      <p>
+        Published job descriptions, company information, and recruiter contact details are public. A
+        recruiter must accept the recruiter terms and confirm authority to publish before submitting a job.
+      </p>
+
+      <h2>Service providers and matching</h2>
+      <p>
+        Hirefde uses Vercel for application hosting, Supabase for the database, and Cloudflare Turnstile
+        for spam-prevention checks. These providers process information as needed to provide their
+        services under the operator’s account and configuration. Provider regions and retention settings
+        are controlled in those accounts. The public methodology page describes the matching approach and
+        its limitations.
+      </p>
+
+      <h2>Retention and deletion</h2>
+      <p>
+        Profile data is held while the profile is active and needed to provide search and matching. The
+        private profile controls can hide or withdraw publication, or remove the active profile record.
+        Hide or withdrawal clears the active raw text, structured profile, skills, embedding, and contact
+        fields. Removal deletes the active candidate record. Minimal request and audit records may remain
+        for handling requests and protecting the service.
+      </p>
+      <p>
+        Deletion from the active database does not immediately erase provider backups. Backup expiry
+        depends on the provider retention settings; copies made independently by search engines or other
+        people may also remain after a profile is removed from Hirefde. We do not promise a fixed backup
+        deletion date here.
+      </p>
+
+      <h2>Privacy requests</h2>
+      <p>
+        Candidates can use the private profile controls in the browser and with the link used to publish.
+        Keep access to that browser and link. You can also submit a request below or email <a href={`mailto:${email}`}>{email}</a>.
+        Form requests are recorded for manual review and receive a reference number; submitting the form
+        alone does not immediately hide or delete a profile and does not send an automatic email
+        confirmation. Include the public profile URL when relevant. Do not send identity documents or
+        unnecessary sensitive information.
+      </p>
+      <PrivacyRequestForm />
+
+      <h2>Contact</h2>
+      <p>
+        For privacy questions or requests, contact <a href={`mailto:${email}`}>{email}</a>.
+      </p>
+      <p className="fine-print">Last updated December 16, 2026.</p>
+    </section>
+  );
 }
