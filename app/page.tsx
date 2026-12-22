@@ -2,6 +2,9 @@ import Link from "next/link";
 import { getSupabase } from "@/lib/supabase";
 import { CandidateCard } from "@/components/candidate-card";
 import { JobCard } from "@/components/job-card";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export const dynamic = "force-dynamic";
 

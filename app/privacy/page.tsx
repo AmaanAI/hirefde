@@ -1,6 +1,6 @@
 import { PrivacyRequestForm } from "@/components/privacy-request-form";
 
-export const metadata = { title: "Privacy notice" };
+export const metadata = { title: "Privacy notice", alternates: { canonical: "/privacy" } };
 
 export default function PrivacyPage() {
   const email = process.env.NEXT_PUBLIC_PRIVACY_EMAIL ?? "privacy@hirefde.online";

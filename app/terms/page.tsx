@@ -1,4 +1,4 @@
-export const metadata = { title: "Terms of use" };
+export const metadata = { title: "Terms of use", alternates: { canonical: "/terms" } };
 
 export default function TermsPage() {
   const support = process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? "support@hirefde.online";

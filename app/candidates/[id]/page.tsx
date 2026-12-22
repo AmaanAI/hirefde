@@ -5,6 +5,11 @@ import { ProfileControls } from "@/components/profile-controls";
 import { ContactActions } from "@/components/contact-actions";
 import { publicSummary, redactContact } from "@/lib/sensitive";
 
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  return { alternates: { canonical: `/candidates/${id}` } };
+}
+
 export default async function CandidatePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   let candidate: any;
