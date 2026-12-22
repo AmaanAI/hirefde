@@ -354,3 +354,9 @@ nav a { min-height: 36px; display: inline-flex; align-items: center; }
 @media (max-width: 560px) {
   .page-shell { overflow-x: clip; }
 }
+@media (max-width: 560px) {
+  .site-header {
+    height: auto;
+    min-height: 72px;
+  }
+}
