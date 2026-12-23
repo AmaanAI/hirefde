@@ -15,7 +15,8 @@ function unique(values: string[]) {
 }
 
 export function extractProfile(rawText: string, supplied: { name: string; location: string; employmentType?: string; workMode?: string }): StructuredProfile {
-  const text = rawText.replace(/\r/g, "").replace(/\b(SUMMARY|PROFILE|OBJECTIVE|TECHNICAL SKILLS|SKILLS|PROFESSIONAL\s+EXPERIENCE|WORK EXPERIENCE|WORK HISTORY|EXPERIENCE|EMPLOYMENT|EDUCATION|ACADEMIC|CERTIFICATIONS?|LICENSES|PROJECTS|PUBLICATIONS)\b/g, "\n$1\n");
+  const headingPattern = /\b(PROFESSIONAL\s+SUMMARY|PROFESSIONAL\s+EXPERIENCE|TECHNICAL\s+SKILLS|WORK\s+EXPERIENCE|WORK\s+HISTORY|SUMMARY|PROFILE|OBJECTIVE|SKILLS|EXPERIENCE|EMPLOYMENT|EDUCATION|ACADEMIC|CERTIFICATIONS?|LICENSES|PROJECTS|PUBLICATIONS)\b/gi;
+  const text = rawText.replace(/\r/g, "").replace(headingPattern, "\n$1\n");
   const lower = text.toLowerCase();
   const skills = KNOWN_SKILLS.filter(skill => {
     const escaped = skill.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -26,7 +27,7 @@ export function extractProfile(rawText: string, supplied: { name: string; locati
   const lines = text.split(/\n+/).map(s => s.trim()).filter(Boolean);
   const sections:Record<string,string[]>={intro:[],summary:[],experience:[],education:[],certifications:[],publications:[]};
   let section="intro";
-  const headingMap:Record<string,string>={SUMMARY:"summary",PROFILE:"summary",OBJECTIVE:"summary","TECHNICAL SKILLS":"skills",SKILLS:"skills","PROFESSIONAL EXPERIENCE":"experience","WORK EXPERIENCE":"experience","WORK HISTORY":"experience",EXPERIENCE:"experience",EMPLOYMENT:"experience",EDUCATION:"education",ACADEMIC:"education",CERTIFICATION:"certifications",CERTIFICATIONS:"certifications",LICENSES:"certifications",PROJECTS:"publications",PUBLICATION:"publications",PUBLICATIONS:"publications"};
+  const headingMap:Record<string,string>={SUMMARY:"summary","PROFESSIONAL SUMMARY":"summary",PROFILE:"summary",OBJECTIVE:"summary","TECHNICAL SKILLS":"skills",SKILLS:"skills","PROFESSIONAL EXPERIENCE":"experience","WORK EXPERIENCE":"experience","WORK HISTORY":"experience",EXPERIENCE:"experience",EMPLOYMENT:"experience",EDUCATION:"education",ACADEMIC:"education",CERTIFICATION:"certifications",CERTIFICATIONS:"certifications",LICENSES:"certifications",PROJECTS:"publications",PUBLICATION:"publications",PUBLICATIONS:"publications"};
   sections.skills=[];
   for(const line of lines){
     const heading=headingMap[line.toUpperCase().replace(/:$/,"" )];
@@ -59,4 +60,26 @@ export function extractProfile(rawText: string, supplied: { name: string; locati
 
 export function normalizeText(value: string) {
   return value.replace(/\u0000/g, " ").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+}
+
+export type PdfTextItem = { str: string; transform?: number[]; width?: number };
+
+/** Rebuild readable lines from PDF.js text items instead of flattening a page into one paragraph. */
+export function pdfItemsToText(items: PdfTextItem[]) {
+  const positioned = items
+    .filter((item) => item.str?.trim())
+    .map((item, index) => ({ text: item.str.trim(), x: item.transform?.[4] ?? index, y: item.transform?.[5] ?? 0 }))
+    .sort((a, b) => b.y - a.y || a.x - b.x);
+
+  const lines: Array<{ y: number; items: typeof positioned }> = [];
+  for (const item of positioned) {
+    const line = lines.find((candidate) => Math.abs(candidate.y - item.y) <= 2);
+    if (line) line.items.push(item);
+    else lines.push({ y: item.y, items: [item] });
+  }
+
+  return lines
+    .sort((a, b) => b.y - a.y)
+    .map((line) => line.items.sort((a, b) => a.x - b.x).map((item) => item.text).join(" "))
+    .join("\n");
 }

@@ -1,8 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { extractProfile } from "@/lib/profile";
+import { extractProfile, pdfItemsToText } from "@/lib/profile";
 import { candidateSchema } from "@/lib/validation";
 
 describe("resume profile extraction", () => {
+  it("preserves positioned PDF lines and recognizes mixed-case section headings", () => {
+    const text = pdfItemsToText([
+      { str: "Summary", transform: [1, 0, 0, 1, 20, 700] },
+      { str: "Product engineer with 5 years of professional experience.", transform: [1, 0, 0, 1, 20, 680] },
+      { str: "Experience", transform: [1, 0, 0, 1, 20, 650] },
+      { str: "Engineer — Example Co", transform: [1, 0, 0, 1, 20, 630] },
+      { str: "Built accessible products.", transform: [1, 0, 0, 1, 20, 610] },
+      { str: "Education", transform: [1, 0, 0, 1, 20, 580] },
+      { str: "BSc Computer Science — Example University", transform: [1, 0, 0, 1, 20, 560] },
+    ]);
+    const profile = extractProfile(text, { name: "", location: "" });
+    expect(text.split("\n")).toHaveLength(7);
+    expect(profile.summary).toContain("Product engineer");
+    expect(profile.roles).toContain("Engineer — Example Co");
+    expect(profile.roles).toContain("Built accessible products.");
+    expect(profile.education).toContain("BSc Computer Science — Example University");
+    expect(profile.experience_years).toBe(5);
+  });
+
   it("keeps full experience, education, and publication sections", () => {
     const bullets = Array.from({ length: 12 }, (_, i) => `• Delivered measurable outcome ${i + 1} with Python, PostgreSQL, and a production AI system.`).join("\n");
     const resume = [
